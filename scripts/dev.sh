@@ -48,6 +48,13 @@ trap cleanup EXIT INT TERM
 
 (
   cd "${REPO_ROOT}/avatar-engine"
+  if [ ! -f "${REPO_ROOT}/avatar-engine/PARE/data/pare/checkpoints/pare_w_3dpw_checkpoint.ckpt" ] && [ -d "${HOME}/FITLOOM-PRIVATE-AVATAR/PARE" ]; then
+    export FITLOOM_PARE_DIR="${HOME}/FITLOOM-PRIVATE-AVATAR/PARE"
+    export FITLOOM_MODEL_PATH="${HOME}/FITLOOM-PRIVATE-AVATAR/data/body_models_300"
+    if [ -d "${HOME}/FITLOOM-PRIVATE-AVATAR/data" ] && [ ! -e "${FITLOOM_PARE_DIR}/data" ]; then
+      ln -sfn "${HOME}/FITLOOM-PRIVATE-AVATAR/data" "${FITLOOM_PARE_DIR}/data"
+    fi
+  fi
   exec "${PYTHON_BIN}" -m uvicorn fitloom_avatar.api:app --host 127.0.0.1 --port "${ENGINE_PORT}"
 ) &
 ENGINE_PID=$!
