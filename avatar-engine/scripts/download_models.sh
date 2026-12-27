@@ -54,7 +54,7 @@ if [ "$need_pare" -eq 1 ] || [ "$need_yolo" -eq 1 ]; then
     download_file "pare-w-3dpw-assets.tar.gz" "${TMP_DIR}/pare-w-3dpw-assets.tar.gz"
     (cd "${TMP_DIR}" && grep "pare-w-3dpw-assets.tar.gz" SHA256SUMS.txt | sha256sum -c -)
     mkdir -p "${ENGINE_DIR}"
-    tar -xzf "${TMP_DIR}/pare-w-3dpw-assets.tar.gz" -C "${ENGINE_DIR}"
+    tar --no-same-owner --no-overwrite-dir -xzf "${TMP_DIR}/pare-w-3dpw-assets.tar.gz" -C "${ENGINE_DIR}"
     echo "[fitloom] Extracted PARE assets into ${ENGINE_DIR}/PARE/data"
   fi
 

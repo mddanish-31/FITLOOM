@@ -39,7 +39,7 @@ RUN git clone https://github.com/mkocabas/PARE.git /build/PARE && \
       /build/PARE/pare/models/backbone/mobilenet.py \
       /build/PARE/pare/models/backbone/resnet.py && \
     rm -rf /build/PARE/.git && \
-    pip install --no-deps -e /build/PARE
+    pip install --no-deps /build/PARE
 
 
 FROM python:${PYTHON_VERSION}-slim-bookworm AS runtime

@@ -31,6 +31,7 @@ RUN addgroup --system --gid 1001 appgroup && \
     adduser --system --uid 1001 --ingroup appgroup appuser
 
 COPY --from=prod-deps --link --chown=1001:1001 /app/node_modules /app/node_modules
+COPY --from=deps --link --chown=1001:1001 /app/node_modules/typescript /app/node_modules/typescript
 COPY --from=build --link --chown=1001:1001 /app/.next /app/.next
 COPY --from=build --link --chown=1001:1001 /app/public /app/public
 COPY --from=build --link --chown=1001:1001 /app/package.json /app/package.json
