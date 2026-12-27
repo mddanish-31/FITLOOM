@@ -1,0 +1,12 @@
+# NVIDIA GPU override for hosts with nvidia-container-toolkit installed:
+#   docker compose -f compose.yaml -f compose.gpu.yaml up --build
+
+services:
+  avatar-engine:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

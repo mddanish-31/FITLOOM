@@ -1,0 +1,57 @@
+services:
+  avatar-engine:
+    build:
+      context: ./avatar-engine
+      dockerfile: Dockerfile
+      args:
+        TORCH_INDEX_URL: ${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cu116}
+        TORCH_VERSION: ${TORCH_VERSION:-1.12.1+cu116}
+        TORCHVISION_VERSION: ${TORCHVISION_VERSION:-0.13.1+cu116}
+    ports:
+      - "8010:8010"
+    environment:
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
+      AVATAR_SERVICE_TOKEN: ${AVATAR_SERVICE_TOKEN:-}
+      FITLOOM_REQUIRE_TOKEN: ${FITLOOM_REQUIRE_TOKEN:-0}
+      AUTO_DOWNLOAD_MODELS: ${AUTO_DOWNLOAD_MODELS:-1}
+      FITLOOM_GITHUB_REPO: ${FITLOOM_GITHUB_REPO:-mddanish-31/FITLOOM}
+      FITLOOM_WEIGHTS_RELEASE_TAG: ${FITLOOM_WEIGHTS_RELEASE_TAG:-avatar-weights-v1}
+    volumes:
+      - ./avatar-engine/data/body_models_300:/app/data/body_models_300:ro
+      - ./avatar-engine/outputs:/app/outputs
+      - pare-data:/app/PARE/data
+      - torch-cache:/home/appuser/.torch
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8010/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: ./frontend/.env.local
+        required: false
+    environment:
+      AVATAR_SERVICE_URL: http://avatar-engine:8010
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
+    depends_on:
+      avatar-engine:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  pare-data:
+  torch-cache:

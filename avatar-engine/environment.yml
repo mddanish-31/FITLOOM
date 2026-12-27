@@ -1,0 +1,16 @@
+name: fitloom-avatar
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.8.20
+  - pip
+  - setuptools=59.8.0
+  - wheel
+  - git
+  - libjpeg-turbo
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu116
+      - torch==1.12.1+cu116
+      - torchvision==0.13.1+cu116
+      - -r requirements-pare.txt
