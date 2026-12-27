@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 
 export interface Avatar3DViewerProps {
   avatarId: string;
+  garmentUrl?: string | null;
   className?: string;
   fallbackContent?: React.ReactNode;
   onError?: (error: Error) => void;
@@ -17,6 +18,7 @@ export interface Avatar3DViewerProps {
 
 export function Avatar3DViewer({
   avatarId,
+  garmentUrl,
   className,
   fallbackContent,
   onError,
@@ -31,6 +33,7 @@ export function Avatar3DViewer({
   // References to mutable Three.js objects
   const sceneRef = useRef<THREE.Scene | null>(null);
   const currentModelRef = useRef<THREE.Group | null>(null);
+  const currentGarmentRef = useRef<THREE.Group | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
 
@@ -121,6 +124,7 @@ export function Avatar3DViewer({
       renderer.dispose();
       sceneRef.current = null;
       currentModelRef.current = null;
+      currentGarmentRef.current = null;
       controlsRef.current = null;
       cameraRef.current = null;
     };
@@ -194,6 +198,94 @@ export function Avatar3DViewer({
       isMounted = false;
     };
   }, [avatarId, pose, onError]);
+
+  // Load garment model when garmentUrl changes
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+
+    let isMounted = true;
+
+    // Helper to safely dispose a garment group
+    const disposeGarment = (targetScene: THREE.Scene | null, garment: THREE.Group | null) => {
+      if (!garment) return;
+      if (targetScene) targetScene.remove(garment);
+      garment.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          const mesh = child as THREE.Mesh;
+          if (mesh.geometry) mesh.geometry.dispose();
+          if (mesh.material) {
+            const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+            materials.forEach((m) => m.dispose());
+          }
+        }
+      });
+    };
+
+    // Remove and dispose previous garment whenever URL changes or becomes undefined
+    if (currentGarmentRef.current) {
+      disposeGarment(scene, currentGarmentRef.current);
+      currentGarmentRef.current = null;
+    }
+
+    if (!garmentUrl) return;
+
+    const cacheBuster = Date.now();
+    const loadUrl = garmentUrl.includes("?v=") || garmentUrl.includes("&v=")
+      ? garmentUrl
+      : garmentUrl.includes("?")
+      ? `${garmentUrl}&v=${cacheBuster}`
+      : `${garmentUrl}?v=${cacheBuster}`;
+
+    const loader = new GLTFLoader();
+    loader.load(
+      loadUrl,
+      (gltf) => {
+        if (!isMounted) {
+          disposeGarment(scene, gltf.scene);
+          return;
+        }
+
+        const garment = gltf.scene;
+        garment.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            const mesh = child as THREE.Mesh;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            // Use double-sided material for garment
+            if (mesh.material) {
+              const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+              materials.forEach((mat) => {
+                mat.side = THREE.DoubleSide;
+                if (mat instanceof THREE.MeshStandardMaterial) {
+                  mat.roughness = 0.5;
+                  mat.metalness = 0.1;
+                }
+              });
+            }
+          }
+        });
+
+        // Garment uses same coordinate frame as avatar (no extra transform unless visibly misaligned)
+        scene.add(garment);
+        currentGarmentRef.current = garment;
+      },
+      undefined,
+      (err) => {
+        if (!isMounted) return;
+        console.warn("Failed to load garment:", err);
+        // Don't set loadError for garment - it's optional
+      }
+    );
+
+    return () => {
+      isMounted = false;
+      if (currentGarmentRef.current) {
+        disposeGarment(scene, currentGarmentRef.current);
+        currentGarmentRef.current = null;
+      }
+    };
+  }, [garmentUrl]);
 
   function handleResetCamera() {
     if (!cameraRef.current || !controlsRef.current) return;

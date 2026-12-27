@@ -15,3 +15,8 @@ tmp/
 .env
 outputs/
 checkpoints/
+PARE/
+data/
+*.npy
+*.weights
+*.tar.gz
